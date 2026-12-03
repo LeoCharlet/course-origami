@@ -828,37 +828,14 @@ function fireArt(){if(FA)return FA;const mkc=(w,h)=>{const c=document.createElem
   // colonne d'air chaud : voile doux, plus dense au centre, qui s'efface en haut
   const hc=mkc(64,128),h=hc.getContext('2d');gr=h.createLinearGradient(0,0,64,0);gr.addColorStop(0,'rgba(255,170,90,0)');gr.addColorStop(.5,'rgba(255,190,110,.26)');gr.addColorStop(1,'rgba(255,170,90,0)');h.fillStyle=gr;h.fillRect(0,0,64,128);
   h.globalCompositeOperation='destination-in';gr=h.createLinearGradient(0,0,0,128);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.3,'#000');gr.addColorStop(1,'#000');h.fillStyle=gr;h.fillRect(0,0,64,128);
-  // coulée qui tombe d'en haut : cœur clair, bords sombres, goutte arrondie en bas
-  const cl=mkc(64,256),k=cl.getContext('2d');let lg=k.createLinearGradient(0,0,64,0);[[0,'#8e1f14'],[.22,'#d9481a'],[.45,'#ffa23a'],[.52,'#ffe08a'],[.6,'#ffa23a'],[.8,'#d9481a'],[1,'#8e1f14']].forEach(q=>lg.addColorStop(q[0],q[1]));
-  k.fillStyle=lg;k.beginPath();k.moveTo(0,0);k.lineTo(0,212);k.bezierCurveTo(0,250,20,256,32,256);k.bezierCurveTo(44,256,64,250,64,212);k.lineTo(64,0);k.fill();
-  // croûte de lave (motif qui se répète) : plaques sombres, fissures incandescentes entre elles
-  const T=256,N=8,cs=T/N,cr=mkc(T,T),c=cr.getContext('2d');c.fillStyle='#ff7424';c.fillRect(0,0,T,T);
-  const P=(i,j)=>{const a=((i%N)+N)%N,bb=((j%N)+N)%N;return [i*cs+(hash(a*7+bb,11)-.5)*cs*.75,j*cs+(hash(a*7+bb,23)-.5)*cs*.75]};
-  for(let i=0;i<N;i++)for(let j=0;j<N;j++){const q=[P(i,j),P(i+1,j),P(i+1,j+1),P(i,j+1)],mx=q.reduce((s,v)=>s+v[0],0)/4,my=q.reduce((s,v)=>s+v[1],0)/4,sh=[];q.forEach((v,n)=>{const w=q[(n+1)%4],u=hash(i*13+j*7+n,41);sh.push([mx+(v[0]-mx)*.9,my+(v[1]-my)*.9],[mx+((v[0]+w[0])/2+(u-.5)*cs*.3-mx)*.9,my+((v[1]+w[1])/2+(hash(n,i*3+j)-.5)*cs*.3-my)*.9])});
-    const col=['rgba(59,20,16,.92)','rgba(74,25,18,.9)','rgba(92,32,16,.88)','rgba(51,17,13,.94)'][Math.floor(hash(i*5+j,31)*4)];
-    for(const ox of [0,-T,T])for(const oy of [0,-T,T]){c.fillStyle='#ffb347';c.beginPath();sh.forEach((v,n)=>n?c.lineTo(v[0]+ox,v[1]+oy):c.moveTo(v[0]+ox,v[1]+oy));c.closePath();c.fill();
-      c.save();c.translate(ox+mx,oy+my);c.scale(.91,.91);c.translate(-mx,-my);c.fillStyle=col;c.beginPath();sh.forEach((v,n)=>n?c.lineTo(v[0],v[1]):c.moveTo(v[0],v[1]));c.closePath();c.fill();
-      c.fillStyle='rgba(255,140,60,.18)';c.beginPath();c.arc(mx+(hash(i,j)-.5)*14,my+(hash(j,i)-.5)*14,5,0,7);c.fill();c.restore()}}
-  FA={fl,fb,hc,cl,crust:ctx.createPattern(cr,'repeat')};return FA}
+  // cascade de lave (motif qui se répète vers le bas) : filets clairs qui ondulent dans une lave orange, bords plus sombres
+  const cl=mkc(64,128),k=cl.getContext('2d');let lg=k.createLinearGradient(0,0,64,0);[[0,'#b52a16'],[.2,'#e5521c'],[.5,'#ff8a2a'],[.8,'#e5521c'],[1,'#b52a16']].forEach(q=>lg.addColorStop(q[0],q[1]));
+  k.fillStyle=lg;k.fillRect(0,0,64,128);k.lineCap='round';
+  for(const [x0,w,c,a,ph] of [[14,7,'#ffb347',5,0],[34,10,'#ffc75a',6,2],[50,6,'#ffb347',4,4],[26,3,'#fff0b0',4,1],[42,2.5,'#fff0b0',3,3],[8,4,'#8e1f14',3,5],[58,3,'#8e1f14',3,2]]){
+    k.strokeStyle=c;k.lineWidth=w;k.beginPath();for(let y=-4;y<=132;y+=4){const xx=x0+Math.sin(y/128*Math.PI*2*2+ph)*a;y<0?k.moveTo(xx,y):k.lineTo(xx,y)}k.stroke()}
+  FA={fl,fb,hc,fall:ctx.createPattern(cl,'repeat')};return FA}
 // flamme posée au sol en (x, base), largeur w, hauteur h ; ph décale l'animation
 function flame(x,base,w,h,ph){const A=fireArt(),f=(((S.t*12+ph*5)|0)%FL_N+FL_N)%FL_N;ctx.drawImage(A.fl,f*FL_W,0,FL_W,FL_H,Math.round(x-w/2),Math.round(base-h*(FL_H-14)/FL_H),Math.round(w),Math.round(h))}
-// la menace du volcan : une coulée de lave épaisse qui roule vers le joueur
-function drawLavaFlow(p,tx,gy){const A=fireArt(),t=S.t,H0=Math.min(150,gy-30),nx=tx+Math.sin(t*3)*4;
-  const pts=[];for(let x=-20;x<tx-46;x+=22){const u=clamp((tx-x)/420,0,1);pts.push([x,gy-60-H0*.55*u-Math.sin(x*.045+t*2.2)*7-Math.sin(x*.11-t*3.1)*4])}
-  const edge=open=>{pts.forEach((q,n)=>n||!open?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));if(!pts.length&&open)ctx.moveTo(-20,gy-70);
-    ctx.bezierCurveTo(tx-20,gy-72+Math.sin(t*2.6)*4,nx+18,gy-58,nx+16,gy-24);ctx.quadraticCurveTo(nx+14,gy+2,nx-6,gy+6)};
-  const path=()=>{ctx.beginPath();ctx.moveTo(-20,VH);ctx.lineTo(-20,pts.length?pts[0][1]:gy-70);edge();ctx.lineTo(nx-6,VH);ctx.closePath()};
-  // halo de chaleur devant la coulée
-  ctx.fillStyle='rgba(255,120,40,.22)';ctx.beginPath();ctx.ellipse(tx+10,gy+2,90,16,0,0,7);ctx.fill();
-  // corps : croûte qui défile lentement, bord incandescent
-  ctx.fillStyle='#ff8a2a';ctx.save();ctx.translate(6,-6);path();ctx.fill();ctx.restore();
-  path();const off=((sx(p,p.tx*.65))%256+256)%256;A.crust.setTransform(new DOMMatrix([1,0,0,1,Math.round(off),Math.round(gy)]));ctx.fillStyle=A.crust;ctx.fill();
-  ctx.lineJoin='round';ctx.beginPath();edge(true);ctx.strokeStyle='#e5481a';ctx.lineWidth=16;ctx.stroke();ctx.strokeStyle='#ff9a2e';ctx.lineWidth=9;ctx.stroke();ctx.strokeStyle='#ffe08a';ctx.lineWidth=3;ctx.stroke();
-  // flammes et bulles sur le dessus, fumée au-dessus
-  if(!Q.lite){for(let k=0;k<4;k++){const q=pts[Math.max(0,pts.length-2-k*3)];if(!q)break;flame(q[0],q[1]+10,34+k*4,48+k*6,k*1.7)}
-    for(let k=0;k<3;k++){const ph=(t*.9+k*.37)%1,q=pts[Math.max(0,pts.length-3-k*4)];if(!q)break;ctx.globalAlpha=1-ph;ctx.fillStyle='#ffd25a';ctx.beginPath();ctx.arc(q[0]+8,q[1]-2-ph*10,3+ph*7,0,7);ctx.fill()}
-    for(let k=0;k<4;k++){const ph=(t*.35+k*.25)%1,x=tx-40-k*60+Math.sin(t+k)*10;ctx.globalAlpha=.32*(1-ph);ctx.fillStyle='#3a2420';ctx.beginPath();ctx.arc(x,gy-H0-20-ph*110,22+ph*26,0,7);ctx.fill()}ctx.globalAlpha=1}
-  else flame(tx-30,gy-58,40,56,0)}
 function drawLava(p,x0,x1,gy){for(let l=0;l<3;l++){ctx.fillStyle=['#7a1508','#d43b12','#ff8a2a'][l];ctx.beginPath();ctx.moveTo(x0,VH);const yy=gy+30-l*7;for(let x=x0;x<=x1;x+=12)ctx.lineTo(x,yy+Math.sin((x+p.camX)*.04+S.t*(3+l)+l)*5);ctx.lineTo(x1,VH);ctx.fill()}}
 function drawWater(p,x0,x1,gy,rough){for(let l=0;l<3;l++){ctx.fillStyle=['#0e417e','#0b59a6','#2a93d1'][l];ctx.beginPath();ctx.moveTo(x0,VH);const yy=gy+22-l*8;const a=rough?8:4;for(let x=x0;x<=x1;x+=14)ctx.lineTo(x,yy+Math.sin((x+p.camX)*.03+S.t*(2+l*.7)*(rough?2:1)+l*2)*a);ctx.lineTo(x1,VH);ctx.fill()}
   ctx.strokeStyle='rgba(232,246,253,.85)';ctx.lineWidth=2;ctx.beginPath();for(let x=x0;x<=x1;x+=14)ctx.lineTo(x,gy+6+Math.sin((x+p.camX)*.03+S.t*3.4+4)*4);ctx.stroke();
@@ -912,9 +889,21 @@ const MGDRAW={
           if(s.s==='warn'){ctx.fillStyle='#ffc04a';for(let k=0;k<4;k++){ctx.beginPath();ctx.arc(x-15+k*10,gy+20-((S.t*40+k*5)%8),4,0,7);ctx.fill()}
             ctx.globalAlpha=.18+.1*Math.sin(S.t*12);flame(x,gy+22,o.w*1.6,o.h+24,o.ph);ctx.globalAlpha=1}
           else if(s.s==='on'){const hh=o.h*Math.min(1,s.k*5)*(s.k>.85?(1-s.k)/.15:1);if(hh>2){flame(x,gy+22,o.w*1.6,hh+24,o.ph);flame(x-o.w*.35,gy+22,o.w*.9,(hh+24)*.55,o.ph+3);flame(x+o.w*.35,gy+22,o.w*.9,(hh+24)*.6,o.ph+5)}}}
-        else{const yb=gy-o.yb;ctx.fillStyle='#2a0907';poly([[x-o.w/2-16,top],[x+o.w/2+16,top],[x+o.w/2,top+24],[x-o.w/2,top+24]]);
-          const A=fireArt(),len=yb+12-top,wob=Math.sin(S.t*5+o.x)*2;ctx.drawImage(A.cl,0,0,64,256,Math.round(x-o.w/2+wob),top+18,o.w,Math.round(len-18+Math.sin(S.t*6)*4));
-          ctx.fillStyle='#ffb347';for(let q=0;q<2;q++){const ph=(S.t*1.6+q*.5+o.x*.01)%1;ctx.globalAlpha=1-ph;ctx.beginPath();ctx.arc(x+wob+(q?6:-5),yb+14+ph*60,4-ph*2,0,7);ctx.fill()}ctx.globalAlpha=1}}}},
+        else{const yb=gy-o.yb,A=fireArt(),t=S.t,w=o.w,sd=o.x*.013;
+          // cascade : bords qui ondulent, lave qui descend, grosse goutte incandescente au bout
+          const edge=(dx,side)=>{const pts=[];for(let yy=top+16;yy<=yb-6;yy+=18){const u=(yy-top)/(yb-top+1);pts.push([x+side*(w/2+dx)*(1-u*.18)+Math.sin(yy*.05-t*6+sd+side)*3.5,yy])}return pts};
+          const shape=dx=>{const L=edge(dx,-1),R=edge(dx,1).reverse(),r=w*.46+dx,by=yb+4+Math.sin(t*5+sd)*3;ctx.beginPath();ctx.moveTo(x-w/2-dx,top+14);L.forEach(q=>ctx.lineTo(q[0],q[1]));
+            ctx.bezierCurveTo(x-r,by-r*.2,x-r*.7,by+r*.9,x,by+r*.95);ctx.bezierCurveTo(x+r*.7,by+r*.9,x+r,by-r*.2,R[0][0],R[0][1]);R.forEach(q=>ctx.lineTo(q[0],q[1]));ctx.lineTo(x+w/2+dx,top+14);ctx.closePath()};
+          ctx.fillStyle='rgba(255,110,40,.25)';ctx.beginPath();ctx.ellipse(x,yb+16,w*.9,w*.5,0,0,7);ctx.fill();
+          ctx.fillStyle='#7a1508';shape(5);ctx.fill();
+          A.fall.setTransform(new DOMMatrix([w/64,0,0,1,Math.round(x-w/2),Math.round(top+(t*150+o.x)%128)]));ctx.fillStyle=A.fall;shape(0);ctx.fill();
+          ctx.fillStyle='#ffc75a';ctx.beginPath();ctx.ellipse(x-w*.1,yb+8+Math.sin(t*5+sd)*3,w*.2,w*.24,0,0,7);ctx.fill();
+          // gouttes qui se détachent
+          ctx.fillStyle='#ff9a2e';for(let q=0;q<2;q++){const ph=(t*1.4+q*.5+sd)%1;ctx.globalAlpha=1-ph*.8;ctx.beginPath();ctx.arc(x+(q?w*.18:-w*.14),yb+w*.5+ph*ph*90,4.5-ph*2,0,7);ctx.fill()}ctx.globalAlpha=1;
+          // surplomb rocheux d'où sort la lave, lèvre incandescente dessous
+          ctx.fillStyle='#ff8a2a';ctx.beginPath();ctx.ellipse(x,top+20,w*.62,7,0,0,7);ctx.fill();
+          ctx.fillStyle='#2a0907';poly([[x-w/2-30,top-4],[x+w/2+30,top-4],[x+w/2+22,top+10],[x+w/2+8,top+22],[x+w*.15,top+17],[x-w*.2,top+24],[x-w/2-10,top+19],[x-w/2-24,top+9]]);
+          ctx.fillStyle='#4a1810';poly([[x-w/2-30,top-4],[x+w/2+30,top-4],[x+w/2+18,top+5],[x-w/2-20,top+6]])}}}},
   riviere:{back(p,m,st){const d=m.data,gy=sy(p,0);d.stones.forEach((s,i)=>{const k=st?st.sink[i]:0;if(k>=1)return;const x=sx(p,s.x);if(x<-80||x>W+80)return;
       const y=gy+4+s.dy+k*22+(k>0?Math.sin(S.t*30)*1.5:0);ctx.globalAlpha=1-k*.6;ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(x,y+12,36,8,0,0,7);ctx.fill();
       ctx.fillStyle=k>0?'#5a2a20':'#4a3026';poly([[x-34,y+8],[x-22,y-8],[x+8,y-12],[x+32,y-2],[x+30,y+10]]);ctx.fillStyle=k>0?`rgb(${150+100*k|0},${60+20*k|0},30)`:'#6b4a3a';poly([[x-22,y-8],[x+8,y-12],[x+2,y+2],[x-18,y+4]]);
@@ -967,8 +956,9 @@ function drawMGs(p,which){const b0=p.camX-PX-400,b1=p.camX+W-PX+400;for(const m 
 
 // ---------- menaces ----------
 function drawThreat(p){if(p.state==='trans')return;const bm=curMG(p).biome;const tx=sx(p,p.tx);if(tx<-260)return;const gy=sy(p,0);const t=S.t;
-  if(bm==='fire'){drawLavaFlow(p,tx,gy);
-    if(Math.random()<.3)p.parts.push({x:p.tx-Math.random()*60,y:40+Math.random()*90,vx:20+Math.random()*60,vy:90+Math.random()*120,l:.8,c:'#ffb04a',r:0,sz:3})}
+  if(bm==='fire'){for(let l=0;l<4;l++){ctx.fillStyle=['#5c1410','#b8321a','#e5641e','#ffc04a'][l];ctx.beginPath();ctx.moveTo(-10,VH);const ex=tx-l*26;ctx.lineTo(-10,gy-150+l*30);
+      for(let y=gy-150+l*30;y<=VH;y+=14){ctx.lineTo(ex+Math.sin(y*.05+t*(5+l))*14+Math.sin(y*.13-t*3)*8+(y>gy?18:0),y)}ctx.lineTo(-10,VH);ctx.fill()}
+    if(Math.random()<.4)p.parts.push({x:p.tx-Math.random()*40,y:Math.random()*120,vx:-30+Math.random()*60,vy:120+Math.random()*120,l:.8,c:'#ffb04a',r:0,sz:3})}
   else if(bm==='water'){for(let l=0;l<4;l++){ctx.fillStyle=['#0e417e','#0b59a6','#1975c0','#4dbae7'][l];ctx.beginPath();const ex=tx-l*22;ctx.moveTo(-10,VH);ctx.lineTo(-10,-10);ctx.lineTo(ex-140,-10+l*12);
       ctx.quadraticCurveTo(ex+70+Math.sin(t*3)*10,40+l*20,ex+20,130+l*16);ctx.quadraticCurveTo(ex-20,90+l*10,ex-40+l*4,150+l*20);ctx.quadraticCurveTo(ex+10+Math.sin(t*5+l)*8,gy-40,ex+10,VH);ctx.fill()}
     ctx.fillStyle='#e8eef7';for(let k=0;k<8;k++){ctx.beginPath();ctx.arc(tx-60+k*12+Math.sin(t*5+k)*4,40+k*12+Math.cos(t*4+k)*6,5,0,7);ctx.fill()}}
